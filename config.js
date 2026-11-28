@@ -1,0 +1,1 @@
+window.MIGRATION_API="https://inconceivarium-api.shenzelong004.workers.dev";window.PAGES_BASE_PATH="/inconceivarium";
