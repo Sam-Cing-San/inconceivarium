@@ -26,6 +26,8 @@ const api=window.MIGRATION_API;if(!api)throw Error('API origin missing');const n
  location.assign(window.siteURL('/'));
 }},true);document.addEventListener('DOMContentLoaded',async()=>{const me=await window.fetch('/api/me').then(r=>r.json());if(!me.owner){document.querySelectorAll('.new-blog-post,.reading-actions,.owner-drafts-open').forEach(n=>n.remove());if(['/write','/admin'].includes(window.sitePathname()))login()}});
 const mediaURLs=new Map();
+const editorMediaPaths=new Map();
+window.writingCanonicalMedia=text=>text.replace(/blob:[^\s<>"')]+/g,url=>editorMediaPaths.get(url)||url);
 const mediaElements=new Map();
 function updateMedia(){
  for(const [element,state] of mediaElements){
@@ -33,7 +35,7 @@ function updateMedia(){
   mediaElements.delete(element);
   if(--state.media.refs===0){
    mediaURLs.delete(state.path);
-   state.media.url.then(url=>{if(url)URL.revokeObjectURL(url)});
+   state.media.url.then(url=>{if(url&&!editorMediaPaths.has(url))URL.revokeObjectURL(url)});
   }
  }
  for(const element of document.querySelectorAll('img[src],a[href]')){
@@ -52,13 +54,15 @@ function updateMedia(){
    media={url,refs:0};
    mediaURLs.set(path,media);
   }
-  const state={attr,media,path,value:attr==='href'?'#':null};
+  const editing=Boolean(element.closest('.writing-vditor [contenteditable=true]'));
+  const state={attr,media,path,value:editing?value:attr==='href'?'#':null};
   mediaElements.set(element,state);
   media.refs++;
   if(state.value===null)element.removeAttribute(attr);
-  else element.setAttribute(attr,state.value);
+  else if(state.value!==value)element.setAttribute(attr,state.value);
   media.url.then(url=>{
    if(!url||mediaElements.get(element)!==state||element.getAttribute(attr)!==state.value)return;
+   if(editing)editorMediaPaths.set(url,path);
    state.value=url;
    element.setAttribute(attr,url);
   });
